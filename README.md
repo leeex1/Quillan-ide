@@ -1,5 +1,7 @@
 # quillancode
 
+[![build-release](https://github.com/leeex1/Quillan-ide/actions/workflows/build-release.yml/badge.svg)](https://github.com/leeex1/Quillan-ide/actions/workflows/build-release.yml)
+
 ## 🧭 Canonical project context
 
 | | |
@@ -71,6 +73,16 @@ Surveyed on this host (evidence from `npm ls -g` and config directories):
   `prompt_toolkit` + `rich` when installed.
 
 ## Install
+
+### Windows desktop app
+
+Download `QuillanCode-Setup-1.0.0.exe` (or the portable
+`quillancode-desktop-win-x64.zip`) from
+[the latest release](https://github.com/leeex1/Quillan-ide/releases/latest).
+The installer creates a `QuillanCode` desktop shortcut; the portable build can
+be launched directly from `win-unpacked/QuillanCode.exe`.
+
+### CLI / source
 
 ```powershell
 python -m pip install -e .
