@@ -30,13 +30,13 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Python compile check
         run: python -m compileall -q quillancode tests scripts
 
       - name: Python tests
-        run: python -m unittest discover -s tests
+        run: python scripts/ci_tests.py
 
       - name: Parity checklist
         run: python scripts/parity_check.py
