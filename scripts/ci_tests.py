@@ -15,6 +15,13 @@ from pathlib import Path
 from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
+TESTS = ROOT / "tests"
+
+# Unit tests import sibling modules by bare name; make the tests directory
+# importable on clean GitHub runners (there is no tests/__init__.py).
+import sys  # noqa: E402
+
+sys.path.insert(0, str(TESTS))
 
 HOST_DEPENDENT = (
     "test_core.EcosystemTests.test_agent_and_skill_discovery",
@@ -34,9 +41,7 @@ def _iter_tests(suite: unittest.TestSuite) -> Iterable[unittest.TestCase]:
 
 
 def build_suite() -> unittest.TestSuite:
-    loaded = unittest.defaultTestLoader.discover(
-        str(ROOT / "tests"), top_level_dir=str(ROOT)
-    )
+    loaded = unittest.defaultTestLoader.discover(str(TESTS))
     selected = unittest.TestSuite()
     skipped: list[str] = []
     for test in _iter_tests(loaded):
