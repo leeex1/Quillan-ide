@@ -7,6 +7,7 @@ snippet. Run: python scripts/parity_check.py
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
@@ -110,11 +111,44 @@ CHECKS: list[Check] = [
 ]
 
 
+# These checks require the developer host: installed assistant binaries,
+# local agent/command definitions, live accounts/keys, a running Electron CDP
+# session, or a built native core. They are executed in the full local parity
+# run; CI validates the deterministic subset.
+CI_SKIP = {
+    "agents",
+    "commands",
+    "adapters",
+    "config import (secret-safe)",
+    "opencode command matrix",
+    "opencode live model comparison",
+    "opencode side-by-side matrix",
+    "dsh runtime probe",
+    "qwen runtime probe",
+    "Electron desktop shell",
+    "Electron IDE UI (live CDP)",
+    "IDE unsaved tab buffers",
+    "IDE full UI smoke",
+    "native C++ core",
+    "native file I/O selftest",
+    "native benchmark",
+    "live OpenCode-account route",
+}
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--ci",
+        action="store_true",
+        help="skip host-dependent checks that are not reproducible on a clean runner",
+    )
+    args = parser.parse_args()
+    checks = [c for c in CHECKS if not (args.ci and c.name in CI_SKIP)]
     failures: list[str] = []
     print(f"{'CAPABILITY':<34} {'RESULT':<6} EVIDENCE")
     print("-" * 100)
-    for check in CHECKS:
+    for check in checks:
         proc = None
         combined = ""
         ok = False
@@ -149,7 +183,7 @@ def main() -> int:
             )
     print("-" * 100)
     print(
-        f"checks={len(CHECKS)} passed={len(CHECKS) - len(failures)} failed={len(failures)}"
+        f"checks={len(checks)} passed={len(checks) - len(failures)} failed={len(failures)}"
     )
     if failures:
         for failure in failures:

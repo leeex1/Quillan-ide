@@ -39,7 +39,7 @@ jobs:
         run: python scripts/ci_tests.py
 
       - name: Parity checklist
-        run: python scripts/parity_check.py
+        run: python scripts/parity_check.py --ci
 
       - name: Install desktop dependencies
         working-directory: desktop
