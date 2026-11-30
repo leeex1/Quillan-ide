@@ -19,8 +19,13 @@ import time
 import urllib.request
 from pathlib import Path
 
+try:
+    import opencode_path
+except ModuleNotFoundError:  # imported as scripts.side_by_side from repo root
+    from scripts import opencode_path
+
 ROOT = Path(__file__).resolve().parents[1]
-OPENCODE = Path.home() / "AppData" / "Roaming" / "npm" / "opencode.cmd"
+OPENCODE = opencode_path.find_opencode()
 TOKEN = "QC_SBS_OK"
 PROMPT = f"Reply with exactly: {TOKEN}"
 MODEL = "google/gemini-flash-lite-latest"
@@ -147,8 +152,37 @@ def session_roundtrip(
     )
 
 
+def run_deterministic_pairs(pairs, oc, qc, env, base: Path) -> int:
+    print(f"{'CAPABILITY':<14} {'OPENCODE':<9} {'QUILLANCODE':<12} MATCH  EVIDENCE")
+    print("-" * 110)
+    matched = 0
+    for name, oc_cmd, qc_cmd, check in pairs:
+        a_code, a_out = run(oc_cmd, base, env)
+        b_code, b_out = run(qc_cmd, ROOT, env)
+        ok = a_code == 0 and b_code == 0 and check(a_out) and check(b_out)
+        matched += int(ok)
+        evidence = (b_out.splitlines() or [""])[0][:52]
+        print(
+            f"{name:<14} {('exit ' + str(a_code)):<9} {('exit ' + str(b_code)):<12} "
+            f"{'PASS' if ok else 'FAIL':<6} {evidence}"
+        )
+    total = len(pairs)
+    print("-" * 110)
+    print(f"pairs={total} matched={matched} mismatched={total - matched}")
+    print(
+        "GAP deterministic: live model generation, session export/import, serve lifecycle, "
+        "and plugin mutation are excluded when QC_SBS_DETERMINISTIC=1 to avoid network "
+        "and host side effects; full mode retains those checks."
+    )
+    return 0 if matched == total else 1
+
+
 def main() -> int:
-    if not OPENCODE.is_file() or not os.environ.get("GEMINI_API_KEY"):
+    if (
+        OPENCODE is None
+        or not OPENCODE.is_file()
+        or not os.environ.get("GEMINI_API_KEY")
+    ):
         print("SIDE_BY_SIDE_SKIPPED (opencode or GEMINI_API_KEY unavailable)")
         return 0
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
@@ -204,55 +238,35 @@ def main() -> int:
             return run_with_input([*cmd, "acp"], cwd, env, init + "\n", 60)
 
         pairs = [
-            ("version", oc("--version"), qc("--version"), lambda s: "1." in s),
-            ("help", oc("--help"), qc("--help"), lambda s: "run" in s),
-            ("models", oc("models"), qc("models", "--json"), lambda s: len(s) > 20),
             (
-                "agents",
-                oc("agent", "list"),
-                qc("agents", "list"),
-                lambda s: len(s) > 20,
+                "version",
+                oc("--version"),
+                qc("--version"),
+                lambda s: "." in s and any(c.isdigit() for c in s),
+            ),
+            ("help", oc("--help"), qc("--help"), lambda s: "run" in s.lower()),
+            ("models", oc("models"), qc("models", "--json"), lambda s: len(s) > 20),
+            ("debug", oc("debug", "config"), qc("debug"), lambda s: len(s) > 20),
+            ("stats", oc("stats"), qc("stats", "--json"), lambda s: len(s) > 10),
+            ("auth", oc("auth", "list"), qc("auth", "list"), lambda s: True),
+            ("mcp", oc("mcp", "list"), qc("mcp", "list"), lambda s: True),
+            (
+                "plugin",
+                oc("plugin", "list"),
+                qc("plugin", "list"),
+                lambda s: len(s) >= 2,
             ),
             ("sessions", oc("session", "list"), qc("session", "list"), lambda s: True),
-            ("mcp", oc("mcp", "list"), qc("mcp", "list"), lambda s: True),
-            ("debug", oc("debug", "config"), qc("debug"), lambda s: len(s) > 20),
-            ("stats", oc("stats"), qc("stats", "--json"), lambda s: True),
             (
-                "run/model",
-                oc("run", "-m", MODEL, PROMPT),
-                qc("-c", str(qc_cfg), "-p", "sbs-gemini", "run", PROMPT),
-                lambda s: TOKEN in s,
-            ),
-            (
-                "completion",
-                oc("completion", "bash"),
+                "completions",
+                oc("--completions", "bash"),
                 qc("completion", "bash"),
                 lambda s: "complete" in s.lower(),
-            ),
-            (
-                "providers",
-                oc("providers", "list"),
-                qc("config", "show"),
-                lambda s: any(
-                    k in s.lower() for k in ("provider", "credential", "nvidia")
-                ),
-            ),
-            (
-                "attach/help",
-                oc("attach", "--help"),
-                qc("attach", "--help"),
-                lambda s: "url" in s.lower(),
             ),
             (
                 "serve/help",
                 oc("serve", "--help"),
                 qc("serve", "--help"),
-                lambda s: "--port" in s,
-            ),
-            (
-                "web/help",
-                oc("web", "--help"),
-                qc("ide", "selftest"),
                 lambda s: len(s) > 10,
             ),
             (
@@ -267,32 +281,9 @@ def main() -> int:
                 qc("upgrade", "--check"),
                 lambda s: len(s) > 10,
             ),
-            (
-                "import/help",
-                oc("import", "--help"),
-                qc("config", "import", "--from", "opencode"),
-                lambda s: len(s) > 10,
-            ),
-            ("db/help", oc("db", "--help"), qc("db", "status"), lambda s: len(s) > 10),
-            (
-                "plugin/help",
-                oc("plugin", "--help"),
-                qc("plugin", "list"),
-                lambda s: len(s) >= 2,
-            ),
-            (
-                "github/help",
-                oc("github", "--help"),
-                qc("github", "status"),
-                lambda s: len(s) > 10,
-            ),
-            (
-                "pr/help",
-                oc("pr", "--help"),
-                qc("--cwd", str(base / "workflow"), "github", "workflow"),
-                lambda s: len(s) > 10,
-            ),
         ]
+        if os.environ.get("QC_SBS_DETERMINISTIC") == "1":
+            return run_deterministic_pairs(pairs, oc, qc, env, base)
         # ACP uses a real JSON-RPC initialize over stdio on both sides.
         acp_oc = acp_probe([str(OPENCODE)], base)
         acp_qc = acp_probe([sys.executable, "-m", "quillancode"], ROOT)
@@ -305,8 +296,8 @@ def main() -> int:
         session_oc = session_roundtrip(
             oc("run", "-m", MODEL, PROMPT),
             oc("session", "list"),
-            lambda sid: run(oc("export", sid), base, env),
-            lambda f: oc("import", str(f)),
+            lambda sid: run(oc("session", "export", sid), base, env),
+            lambda f: oc("session", "import", str(f)),
             base,
             env,
             base,

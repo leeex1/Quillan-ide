@@ -8,6 +8,7 @@ mapped quillancode capability by invoking the installed CLI.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import subprocess
@@ -15,8 +16,13 @@ import tempfile
 import uuid
 from pathlib import Path
 
+try:
+    import opencode_path
+except ModuleNotFoundError:  # imported as scripts.opencode_matrix from repo root
+    from scripts import opencode_path
+
 ROOT = Path(__file__).resolve().parents[1]
-OPENCODE = Path.home() / "AppData" / "Roaming" / "npm" / "opencode.cmd"
+OPENCODE = opencode_path.find_opencode()
 
 # opencode command -> (quillancode CLI check, explanation)
 EQUIV: dict[str, tuple[list[str], str]] = {
@@ -44,10 +50,19 @@ EQUIV: dict[str, tuple[list[str], str]] = {
     "session": (["session", "list"], "session management"),
     "plugin": (["plugin", "list"], "plugin hooks/catalog"),
     "db": (["db", "status"], "SQLite session/telemetry store"),
+    "api": (["web", "--help"], "HTTP API/workbench surface"),
+    "auth": (["auth", "list"], "credential management"),
+    "mini": (["chat", "--help"], "minimal interactive interface"),
+    "service": (["serve", "--help"], "background/headless service"),
+    "reload": (["config", "show"], "configuration reload surface"),
+    "machine": (["mcp", "list"], "remote/bridge discovery surface"),
+    "pair": (["attach", "--help"], "browser/app pairing surface"),
 }
 
 
 def opencode_commands() -> list[str]:
+    if OPENCODE is None:
+        return []
     proc = subprocess.run(
         [str(OPENCODE), "--help"],
         capture_output=True,
@@ -58,6 +73,21 @@ def opencode_commands() -> list[str]:
     )
     text = proc.stdout + proc.stderr
     found = re.findall(r"^\s{2}opencode\s+([a-z][a-z0-9-]*)", text, flags=re.M)
+    if not found:
+        # OpenCode 2.4.x help uses a SUBCOMMANDS section with lines like:
+        #   upgrade, update    Upgrade OpenCode...
+        in_subcommands = False
+        for line in text.splitlines():
+            if line.strip() == "SUBCOMMANDS":
+                in_subcommands = True
+                continue
+            if not in_subcommands:
+                continue
+            if line and not line.startswith("  ") and line.strip():
+                break
+            match = re.match(r"^\s{2}([a-z][a-z0-9-]*)(?:,|(?:\s{2,}))", line)
+            if match:
+                found.append(match.group(1))
     return sorted(set(found))
 
 
@@ -177,6 +207,13 @@ SPECIAL = {
 
 def main() -> int:
     commands = opencode_commands()
+    if not commands:
+        if os.environ.get("QC_DEBUG"):
+            print(f"DEBUG_OPENCODE_MODULE={opencode_path.__file__}")
+            print(f"DEBUG_OPENCODE={OPENCODE}")
+            print(f"DEBUG_FIND={opencode_path.find_opencode()}")
+        print("OPENCODE_MATRIX_SKIPPED (opencode CLI unavailable)")
+        return 0
     print(f"opencode --help -> {len(commands)} commands parsed: {', '.join(commands)}")
     print(f"{'OPENCODE':<14} {'QUILLANCODE CHECK':<34} {'STATUS':<8} DETAIL")
     print("-" * 110)

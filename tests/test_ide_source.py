@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import subprocess
 import unittest
 from pathlib import Path
+
+from scripts import opencode_path
 
 ROOT = Path(__file__).resolve().parents[1]
 IDE_HTML = ROOT / "quillancode" / "web" / "ide.html"
@@ -39,6 +42,24 @@ class ConfigHardeningTests(unittest.TestCase):
     def test_config_reader_accepts_utf8_bom(self) -> None:
         source = CONFIG_PY.read_text(encoding="utf-8")
         self.assertIn('candidate.read_text(encoding="utf-8-sig")', source)
+
+
+class OpenCodeResolverTests(unittest.TestCase):
+    def test_resolver_returns_executable_cli_or_skips(self) -> None:
+        found = opencode_path.find_opencode()
+        if found is None:
+            self.skipTest("OpenCode CLI unavailable")
+        self.assertTrue(found.is_file())
+        self.assertNotEqual(found.suffix.lower(), ".ps1")
+        proc = subprocess.run(
+            [str(found), "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+        )
+        self.assertEqual(proc.returncode, 0, (proc.stdout + proc.stderr)[:400])
 
 
 if __name__ == "__main__":
