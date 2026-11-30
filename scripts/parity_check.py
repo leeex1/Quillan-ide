@@ -17,6 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = Path(tempfile.mkdtemp(prefix="qc-parity-"))
+sys.path.insert(0, str(ROOT))
+
+from quillancode import __version__  # noqa: E402
 
 
 @dataclass
@@ -29,7 +32,7 @@ class Check:
 
 CHECKS: list[Check] = [
     Check("help/subcommands", ["--help"], "council"),
-    Check("version", ["--version"], "quillancode 1.0.0"),
+    Check("version", ["--version"], f"quillancode {__version__}"),
     Check("doctor", ["doctor"], '"council_seats"'),
     Check("tools", ["tools"], "git_status"),
     Check("agents", ["agents", "list"], "c1-astra"),
