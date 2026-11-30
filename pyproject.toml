@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quillancode"
-version = "1.0.0"
+version = "1.0.1"
 description = "Sovereign multi-provider code-assistant CLI/TUI with tools, agents, council, MCP and skills"
 readme = "README.md"
 requires-python = ">=3.11"
