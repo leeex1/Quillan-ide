@@ -11,6 +11,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from . import __version__
+
 
 def _dsh_binary() -> Path | None:
     candidates = [
@@ -47,7 +49,7 @@ def check_dsh() -> dict[str, Any]:
             "method": "initialize",
             "params": {
                 "protocolVersion": 1,
-                "clientInfo": {"name": "quillancode", "version": "1.0.0"},
+                "clientInfo": {"name": "quillancode", "version": __version__},
             },
         }
     )

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .models import ToolResult
 from .tools.base import ToolContext, schema
 
@@ -97,7 +98,7 @@ class MCPConnection:
             {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "quillancode", "version": "1.0.0"},
+                "clientInfo": {"name": "quillancode", "version": __version__},
             },
         )
         self.notify("notifications/initialized", {})

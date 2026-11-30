@@ -21,6 +21,7 @@ os.environ.setdefault("PYTHONWARNINGS", "ignore::ResourceWarning")
 PKG = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PKG))
 
+from quillancode import __version__  # noqa: E402
 from quillancode.agent import AgentLoop  # noqa: E402
 from quillancode.config import Config  # noqa: E402
 from quillancode.context import compact  # noqa: E402
@@ -307,7 +308,7 @@ class CLITests(unittest.TestCase):
         ):
             self.assertIn(name, help_proc.stdout)
         version = self._invoke("--version")
-        self.assertIn("quillancode 1.0.0", version.stdout + version.stderr)
+        self.assertIn(f"quillancode {__version__}", version.stdout + version.stderr)
 
     def test_cwd_config_discovery(self) -> None:
         with tempfile.TemporaryDirectory() as td:
