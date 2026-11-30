@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>quillancode IDE</title>
 <style>
   :root{
@@ -122,12 +123,12 @@
   .activity button{width:34px;height:34px;padding:0;background:transparent;border-color:transparent;color:var(--muted);font-size:15px}
   .activity button:hover,.activity button.active{background:var(--panel2);border-color:var(--accent);color:var(--accent2)}
   .editor-wrap{position:relative;display:flex;flex:1;min-height:0;margin:10px 12px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel)}
-  #highlight{position:absolute;left:60px;top:0;right:0;bottom:0;margin:0;padding:12px 14px;pointer-events:none;
+  #highlight{display:none!important;position:absolute;left:60px;top:0;right:0;bottom:0;margin:0;padding:12px 14px;pointer-events:none;
     font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:hidden;color:#dce4f7}
   .tk-key{color:#9dff5c}.tk-str{color:#c3e88d}.tk-num{color:#f78c6c}.tk-com{color:#5f6f8f;font-style:italic}
   .tk-fn{color:#82aaff}.tk-head{color:#22d3ee;font-weight:700}
-  #content{position:relative;z-index:2;background:transparent;color:transparent;caret-color:#e6edf7}
-  #content::selection{background:#19e3d166}
+  #content{position:relative;z-index:2;background:rgba(5,10,16,.35)!important;color:#dce9ff!important;-webkit-text-fill-color:#dce9ff!important;caret-color:#19e3d1}
+  #content::selection{background:#19e3d166;color:#fff!important;-webkit-text-fill-color:#fff!important}
   .findbar{display:none;gap:6px;padding:6px 12px;background:#111827;border-bottom:1px solid var(--line);align-items:center}
   .findbar.open{display:flex}
   section.editor{position:relative}
@@ -303,15 +304,15 @@
       <div class="bar"><i></i></div>
     </div>
     <div class="nav"><button id="up">↑ Up</button><span id="pathlabel">.</span></div>
-    <input id="filter" placeholder="Filter files…  (Ctrl+P quick open)">
-    <input id="newname" placeholder="new file name — Enter to create, Esc to cancel">
+    <input id="filter" placeholder="Filter files…  (Ctrl+P quick open)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <input id="newname" placeholder="new file name — Enter to create, Esc to cancel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <div id="tree"></div>
     <div class="branding"><img src="/assets/ronin-badge.svg" alt=""><span>QUILLAN-RONIN<br>SOVEREIGN EDITION</span></div>
   </aside>
   <section class="editor">
     <div class="editor-hud"><span>◈ NEURAL WORKSPACE</span><span id="hud-latency">LATENCY 0ms</span><span><button id="copyfile" style="padding:2px 8px;font-size:10px">Copy file</button> <button id="pasteinto" style="padding:2px 8px;font-size:10px">Paste</button> · QCI//ONLINE</span></div>
     <div id="tabs"></div>
-    <div class="findbar" id="findbar"><input id="findtext" placeholder="Find in file…"><button id="findnext">Next</button><input id="replacetext" placeholder="Replace…"><button id="replaceone">Replace</button><button id="findclose">×</button></div>
+    <div class="findbar" id="findbar"><input id="findtext" placeholder="Find in file…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="findnext">Next</button><input id="replacetext" placeholder="Replace…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="replaceone">Replace</button><button id="findclose">×</button></div>
     <div class="selbar" id="selbar">
       <button data-ai="Explain this selected code concisely">Explain</button>
       <button data-ai="Find bugs in this selected code and propose a fix">Fix</button>
@@ -320,7 +321,7 @@
       <button data-ai="Document this selected code with a short comment block">Document</button>
     </div>
     <div id="viewer"></div>
-    <div class="editor-wrap" id="textwrap"><div id="gutter">1</div><pre id="highlight"></pre><textarea id="content" spellcheck="false" placeholder="Select a file to begin"></textarea></div>
+    <div class="editor-wrap" id="textwrap"><div id="gutter">1</div><pre id="highlight"></pre><textarea id="content" placeholder="Select a file to begin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
     <div class="problems" id="problems">✓ diagnostics ready</div>
     <div class="hint">Ctrl+S save · Ctrl+F find · files stay inside the workspace</div>
   </section>
@@ -329,7 +330,7 @@
     <details id="gitbox" style="padding:0 12px 8px;color:var(--muted)">
       <summary style="cursor:pointer;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700">Git · commit / push</summary>
       <div style="display:grid;gap:5px;margin-top:7px">
-        <input id="commitmsg" placeholder="Commit message" style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none">
+        <input id="commitmsg" placeholder="Commit message" style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <div style="display:flex;gap:5px"><button id="gitcommit">Commit all</button><button id="gitpush">Push</button><button id="gitrefresh">Refresh</button></div>
         <pre id="gitstatus" style="margin:0;font:10px ui-monospace,monospace;white-space:pre-wrap;max-height:90px;overflow:auto"></pre>
       </div>
@@ -337,10 +338,10 @@
     <details id="setup">
       <summary>Provider · model · key</summary>
       <div class="grid">
-        <input id="newprovider" placeholder="Provider name (e.g. google-my-key)">
-        <input id="model" placeholder="Model ID (e.g. gemini-2.5-flash)">
-        <input id="baseurl" placeholder="Base URL (OpenAI-compatible)">
-        <input id="apikey" type="password" placeholder="API key (stored locally, masked)">
+        <input id="newprovider" placeholder="Provider name (e.g. google-my-key)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <input id="model" placeholder="Model ID (e.g. gemini-2.5-flash)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <input id="baseurl" placeholder="Base URL (OpenAI-compatible)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <input id="apikey" type="password" placeholder="API key (stored locally, masked)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <button id="connect" class="primary">Connect / save</button>
         <span id="keystatus"></span>
         <span style="font-size:10px;color:var(--muted)">BYO login: <code>quillancode guide qwen</code> · <code>quillancode guide deepseek</code> · <code>quillancode guide opencode</code>. No generation is claimed until credentials exist.</span>
@@ -348,7 +349,7 @@
     </details>
     <div id="chat"><div class="msg"><img class="banner" src="/assets/quillan-banner.svg" alt="quillancode banner"><span class="who">system</span>Ask me to explain, edit, review, or run checks.</div></div>
     <div class="composer">
-      <textarea id="prompt" placeholder="Ask quillancode…"></textarea>
+      <textarea id="prompt" placeholder="Ask quillancode…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
       <div class="actions">
         <button id="send" class="primary">Send</button>
         <button class="chip" data-q="Review this file and list concrete issues">Review</button>
@@ -365,8 +366,8 @@
   <span>file <b id="f-file">none</b></span><span id="f-status">ready</span>
 </footer>
 <div id="toast"></div>
-<div id="palette"><div class="palette-box"><input id="pquery" placeholder="Quick open — type a file name…"><div id="pres"></div><div class="palette-hint">Enter to open · Esc to close</div></div></div>
-<div class="cmdbox" id="cmdbox"><div class="inner"><input id="cmdinput" placeholder="Type a command…"><div id="cmdresults"></div><div class="palette-hint">Enter to run · Esc to close</div></div></div>
+<div id="palette"><div class="palette-box"><input id="pquery" placeholder="Quick open — type a file name…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><div id="pres"></div><div class="palette-hint">Enter to open · Esc to close</div></div></div>
+<div class="cmdbox" id="cmdbox"><div class="inner"><input id="cmdinput" placeholder="Type a command…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><div id="cmdresults"></div><div class="palette-hint">Enter to run · Esc to close</div></div></div>
 <script>
 const $ = id => document.getElementById(id);
 (function initBg(){

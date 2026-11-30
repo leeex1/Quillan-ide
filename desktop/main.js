@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell, clipboard, nativeImage } = require('electron');
 const { spawn } = require('child_process');
+const http = require('http');
 const path = require('path');
 const fs = require('fs');
 
@@ -92,6 +93,42 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+
+function waitForServer(port, deadlineMs = 8000) {
+  const deadline = Date.now() + deadlineMs;
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      const req = http.get({ host: '127.0.0.1', port, path: '/health', timeout: 1000 }, res => {
+        res.resume();
+        if (res.statusCode === 200) resolve();
+        else retry();
+      });
+      req.on('timeout', () => req.destroy());
+      req.on('error', retry);
+      function retry() {
+        if (Date.now() >= deadline) reject(new Error('server did not become ready'));
+        else setTimeout(check, 150);
+      }
+    };
+    check();
+  });
+}
+
+function loadIDEWhenReady(port, attempt = 0) {
+  const url = `http://127.0.0.1:${port}/ide`;
+  waitForServer(port).then(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.loadURL(url).catch(() => {
+      if (attempt < 5) setTimeout(() => loadIDEWhenReady(port, attempt + 1), 400);
+    });
+  }).catch(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.loadURL(url).catch(() => {
+      if (attempt < 5) setTimeout(() => loadIDEWhenReady(port, attempt + 1), 400);
+    });
+  });
+}
+
 function createWindow() {
   const port = Number(process.env.QUILLANCODE_PORT || 4096);
   if (!serverProcess) startServer(port);
@@ -118,7 +155,7 @@ function createWindow() {
     );
     Menu.buildFromTemplate(items).popup();
   });
-  setTimeout(() => mainWindow.loadURL(`http://127.0.0.1:${port}/ide`), 500);
+  loadIDEWhenReady(port);
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 

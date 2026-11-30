@@ -20,3 +20,5 @@ scripts/electron_ui.png
 capture_*.png
 qc_smoke_*
 quillancode-desktop-win-x64.zip
+scripts/ide_visible_desktop.png
+scripts/ide_production.png

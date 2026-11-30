@@ -163,7 +163,7 @@ class Config:
         used: Path | None = None
         for candidate in candidates:
             if candidate.is_file():
-                text = candidate.read_text(encoding="utf-8")
+                text = candidate.read_text(encoding="utf-8-sig")
                 if candidate.suffix.lower() == ".json":
                     raw = json.loads(text)
                 else:
